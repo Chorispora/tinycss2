@@ -218,6 +218,17 @@ def test_color_currentcolor_5():
         assert parse_color5(value) == 'currentcolor'
 
 
+@pytest.mark.parametrize('parse', [parse_color4, parse_color5])
+def test_mixed_rgb_channels(parse):
+    color = parse('rgb(100% 128 0 / 50%)')
+    assert color.space == 'srgb'
+    assert tuple(color) == (1, 128 / 255, 0, 0.5)
+    assert tuple(parse('rgba(none 50% 255)')) == (None, 0.5, 1, 1)
+    assert parse('rgb(100%, 128, 0)') is None
+    assert parse('rgba(none, 128, 0, 1)') is None
+    assert parse('rgb(100% 128 1px)') is None
+
+
 @json_test()
 def test_color_function_4(input):
     return _build_color(parse_color4(input))

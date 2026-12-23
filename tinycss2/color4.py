@@ -196,7 +196,7 @@ def parse_color(input):
         if alpha is None:
             return
         if name in ('rgb', 'rgba'):
-            return _parse_rgb(args, alpha)
+            return _parse_rgb(args, alpha, old_syntax)
         elif name in ('hsl', 'hsla'):
             return _parse_hsl(args, alpha)
         elif name == 'hwb':
@@ -229,16 +229,19 @@ def _parse_alpha(args):
             return min(1, max(0, args[0].value / 100))
 
 
-def _parse_rgb(args, alpha):
+def _parse_rgb(args, alpha, old_syntax):
     """Parse a list of RGB channels.
 
-    If args is a list of 3 NUMBER tokens or 3 PERCENTAGE tokens, return
-    sRGB :class:`Color`. Otherwise, return None.
+    Modern RGB accepts a mix of NUMBER and PERCENTAGE channels, whereas
+    the legacy comma-separated syntax requires all three to use the same type.
 
     Input R, G, B ranges are [0, 255], output are [0, 1].
 
     """
-    if _types(args) not in (set(), {'number'}, {'percentage'}):
+    if old_syntax:
+        if {arg.type for arg in args} not in ({'number'}, {'percentage'}):
+            return
+    elif not _types(args) <= {'number', 'percentage'}:
         return
     coordinates = [
         arg.value / 255 if arg.type == 'number' else
